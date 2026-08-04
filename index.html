@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QFT 3D 雜訊模擬分析儀 (精確數值版)</title>
+    <title>QFT 3D 雜訊模擬分析儀 (三分頁完整版)</title>
     <!-- 引入 Plotly.js -->
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 20px; background-color: #f8f9fa; }
         .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .tabs { display: flex; border-bottom: 2px solid #ccc; margin-bottom: 20px; }
-        .tab-link { background-color: inherit; border: none; outline: none; cursor: pointer; padding: 12px 24px; transition: 0.3s; font-size: 16px; font-weight: bold; color: #666; border-radius: 8px 8px 0 0; }
+        .tabs { display: flex; border-bottom: 2px solid #ccc; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-link { background-color: inherit; border: none; outline: none; cursor: pointer; padding: 12px 20px; transition: 0.3s; font-size: 15px; font-weight: bold; color: #666; border-radius: 8px 8px 0 0; }
         .tab-link:hover { background-color: #e9ecef; }
         .tab-link.active { background-color: #007bff; color: white; border-bottom: none; }
         .tab-pane { display: none; animation: fadeIn 0.5s; }
@@ -26,6 +26,7 @@
         .hint { font-size: 12px; color: #666; margin-top: 5px; }
         .checkbox-label { display: flex; align-items: center; cursor: pointer; margin-top: 15px; font-weight: bold; color: #d9534f; }
         .checkbox-label input { margin: 0 8px 0 0; width: 18px; height: 18px; cursor: pointer; }
+        .slice-cb-label { font-weight: normal; color: #333; margin-top: 0; font-size: 14px; }
     </style>
 </head>
 <body>
@@ -34,8 +35,9 @@
     <h2>QFT Fidelity 3D 互動分析儀</h2>
     
     <div class="tabs">
-        <button class="tab-link active" onclick="openTab(event, 'tab-heatmap')">📊 3D 切片檢視 (熱力圖)</button>
-        <button class="tab-link" onclick="openTab(event, 'tab-projection')">🎯 2D 閾值邊界投影</button>
+        <button class="tab-link active" onclick="openTab(event, 'tab-heatmap')"> 3D 切片檢視 (熱力圖)</button>
+        <button class="tab-link" onclick="openTab(event, 'tab-proj-single')"> 2D 投影 (單一架構)</button>
+        <button class="tab-link" onclick="openTab(event, 'tab-proj-dual')"> 2D 投影 (雙架構比較)</button>
     </div>
 
     <!-- ========================================== -->
@@ -63,8 +65,8 @@
                 <div class="control-item" id="archGroup">
                     <label for="archSelect">選擇電路架構：</label>
                     <select id="archSelect">
-                        <option value="pure">Pure Telegate</option>
-                        <option value="bs">Add Block Swap 架構</option>
+                        <option value="pure">Pure Telegate (標準 QFT)</option>
+                        <option value="bs">Block Swap 架構</option>
                     </select>
                 </div>
                 <div class="control-item" id="thresholdGroup">
@@ -78,7 +80,7 @@
             <div class="control-column">
                 <div class="control-item">
                     <label for="xAxisSelect">X 軸顯示：</label>
-                    <select id="xAxisSelect" onchange="handleAxisChange('x')">
+                    <select id="xAxisSelect" onchange="handleAxisChange1('x')">
                         <option value="dim_col" selected>DD Ratio</option>
                         <option value="dim_row">Noise Level</option>
                         <option value="dim_deg">Approximation Degree</option>
@@ -86,7 +88,7 @@
                 </div>
                 <div class="control-item">
                     <label for="yAxisSelect">Y 軸顯示：</label>
-                    <select id="yAxisSelect" onchange="handleAxisChange('y')">
+                    <select id="yAxisSelect" onchange="handleAxisChange1('y')">
                         <option value="dim_col">DD Ratio</option>
                         <option value="dim_row" selected>Noise Level</option>
                         <option value="dim_deg">Approximation Degree</option>
@@ -98,7 +100,7 @@
                 <div class="control-item">
                     <label><span id="sliderLabel">Approximation Degree</span>: <span id="sliderValue" class="value-display">0</span></label>
                     <input type="range" id="dynamicSlider" min="0" max="7" value="0" step="1">
-                    <div class="hint">💡 提示：點擊網頁任意空白處後，可使用鍵盤 <b>[←] [→]</b> 快速調整數值！</div>
+                    <div class="hint"> *提示：點擊網頁任意空白處後，可使用鍵盤 <b>[←] [→]</b> 快速調整數值！</div>
                 </div>
             </div>
         </div>
@@ -106,14 +108,14 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- 分頁二：2D 降維投影 -->
+    <!-- 分頁二：2D 投影 (單一架構) -->
     <!-- ========================================== -->
-    <div id="tab-projection" class="tab-pane">
+    <div id="tab-proj-single" class="tab-pane">
         <div class="controls">
             <div class="control-column">
                 <div class="control-item">
-                    <label for="expSelectProj">選擇實驗項目：</label>
-                    <select id="expSelectProj" onchange="updatePlotProj()">
+                    <label for="expSelectProj1">選擇實驗項目：</label>
+                    <select id="expSelectProj1" onchange="updatePlotProj1()">
                         <option value="Exp1_1Q">1Q Gate Error vs DD</option>
                         <option value="Exp2_2Q">2Q Gate Error vs DD</option>
                         <option value="Exp3_SPAM">SPAM Error vs DD</option>
@@ -121,8 +123,8 @@
                     </select>
                 </div>
                 <div class="control-item">
-                    <label for="archSelectProj">選擇電路架構：</label>
-                    <select id="archSelectProj" onchange="updatePlotProj()">
+                    <label for="archSelectProj1">選擇電路架構：</label>
+                    <select id="archSelectProj1" onchange="updatePlotProj1()">
                         <option value="pure">Pure Telegate (標準 QFT)</option>
                         <option value="bs">Block Swap 架構</option>
                     </select>
@@ -131,16 +133,16 @@
 
             <div class="control-column">
                 <div class="control-item">
-                    <label for="xAxisSelectProj">X 軸顯示：</label>
-                    <select id="xAxisSelectProj" onchange="handleAxisChangeProj('x')">
+                    <label for="xAxisSelectProj1">X 軸顯示：</label>
+                    <select id="xAxisSelectProj1" onchange="handleAxisChangeProj1('x')">
                         <option value="dim_col" selected>DD Ratio</option>
                         <option value="dim_row">Noise Level</option>
                         <option value="dim_deg">Approximation Degree</option>
                     </select>
                 </div>
                 <div class="control-item">
-                    <label for="yAxisSelectProj">Y 軸顯示：</label>
-                    <select id="yAxisSelectProj" onchange="handleAxisChangeProj('y')">
+                    <label for="yAxisSelectProj1">Y 軸顯示：</label>
+                    <select id="yAxisSelectProj1" onchange="handleAxisChangeProj1('y')">
                         <option value="dim_col">DD Ratio</option>
                         <option value="dim_row" selected>Noise Level</option>
                         <option value="dim_deg">Approximation Degree</option>
@@ -150,13 +152,66 @@
 
             <div class="control-column" style="flex: 1.5;">
                 <div class="control-item">
-                    <label for="targetFidelity">設定 Fidelity 閾值 (%)：</label>
-                    <input type="number" id="targetFidelity" value="80" min="0" max="100" step="0.1" onchange="updatePlotProj()">
-                    <div class="hint">💡 系統會將未選取的「第三個軸」壓縮至同一張 2D 圖上，並標示出剛好達到此 Fidelity 的等高邊界線。</div>
+                    <label for="targetFidelity1">設定 Fidelity 閾值 (%)：</label>
+                    <input type="number" id="targetFidelity1" value="80" min="0" max="100" step="0.1" onchange="updatePlotProj1()">
+                    <div class="hint"> *系統會將所有隱藏軸的切片壓縮至同一張圖上，標示出各切片的等高邊界線。</div>
                 </div>
             </div>
         </div>
         <div class="plot-container-wrapper"><div id="plot2" class="plot"></div></div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 分頁三：2D 投影 (雙架構閾值比較) -->
+    <!-- ========================================== -->
+    <div id="tab-proj-dual" class="tab-pane">
+        <div class="controls">
+            <div class="control-column">
+                <div class="control-item">
+                    <label for="expSelectProj2">選擇實驗項目：</label>
+                    <select id="expSelectProj2" onchange="handleExpChangeProj2()">
+                        <option value="Exp1_1Q">1Q Gate Error vs DD</option>
+                        <option value="Exp2_2Q">2Q Gate Error vs DD</option>
+                        <option value="Exp3_SPAM">SPAM Error vs DD</option>
+                        <option value="Exp4_Decoherence">Decoherence (T1/T2) vs DD</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label for="targetFidelity2">設定 Fidelity 閾值 (%)：</label>
+                    <input type="number" id="targetFidelity2" value="80" min="0" max="100" step="0.1" onchange="updatePlotProj2()">
+                </div>
+            </div>
+
+            <div class="control-column">
+                <div class="control-item">
+                    <label for="xAxisSelectProj2">X 軸顯示：</label>
+                    <select id="xAxisSelectProj2" onchange="handleAxisChangeProj2('x')">
+                        <option value="dim_col" selected>DD Ratio</option>
+                        <option value="dim_row">Noise Level</option>
+                        <option value="dim_deg">Approximation Degree</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label for="yAxisSelectProj2">Y 軸顯示：</label>
+                    <select id="yAxisSelectProj2" onchange="handleAxisChangeProj2('y')">
+                        <option value="dim_col">DD Ratio</option>
+                        <option value="dim_row" selected>Noise Level</option>
+                        <option value="dim_deg">Approximation Degree</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="control-column" style="flex: 1.5;">
+                <div class="control-item">
+                    <label style="font-weight: bold; margin-bottom: 5px;">選擇要比較的第三軸切片 (可複選)：</label>
+                    <div class="hint"> *實線為 Block Swap，虛線為 Pure Telegate。</div>
+                    <div id="sliceCheckboxes" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; border: 1px solid #ddd; padding: 10px; border-radius: 4px; background: white;">
+                        <!-- JS 會自動在這裡產生 Checkboxes -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="plot-container-wrapper"><div id="plot3" class="plot"></div></div>
     </div>
 
 </div>
@@ -176,9 +231,6 @@
         }
     }
 
-    // ========================================================
-    // 🔥 實驗數值配置區 (已更新至最新物理參數)
-    // ========================================================
     const expNoiseConfig = {
         'Exp1_1Q': {
             label: '1Q Gate Error Rate',
@@ -198,13 +250,11 @@
         }
     };
 
-    // 固定的維度資訊 (DD Ratio 與 Degree 保持不變)
     const baseDimInfo = {
         'dim_deg': { size: 8, label: 'Approximation Degree', ticks: Array.from({length: 8}, (_, i) => i) },
         'dim_col': { size: 11, label: 'DD Ratio', ticks: Array.from({length: 11}, (_, i) => (i * 0.1).toFixed(1)) }
     };
 
-    // 動態根據選擇的實驗，取得正確的維度與標籤資訊
     function getDimInfo(exp) {
         return {
             'dim_deg': baseDimInfo.dim_deg,
@@ -217,30 +267,6 @@
         };
     }
 
-    // ==========================================
-    // 分頁切換邏輯
-    // ==========================================
-    function openTab(evt, tabName) {
-        const tabpanes = document.getElementsByClassName("tab-pane");
-        for (let i = 0; i < tabpanes.length; i++) {
-            tabpanes[i].style.display = "none";
-            tabpanes[i].classList.remove("active");
-        }
-        const tablinks = document.getElementsByClassName("tab-link");
-        for (let i = 0; i < tablinks.length; i++) {
-            tablinks[i].classList.remove("active");
-        }
-        document.getElementById(tabName).style.display = "block";
-        document.getElementById(tabName).classList.add("active");
-        evt.currentTarget.classList.add("active");
-
-        if (tabName === 'tab-heatmap') updatePlot1();
-        if (tabName === 'tab-projection') updatePlotProj();
-    }
-
-    // ==========================================
-    // 共用函數：擷取切片資料
-    // ==========================================
     function getSlice2D(data3D, x_axis, y_axis, slider_axis, slider_val, exp) {
         const currentDimInfo = getDimInfo(exp);
         const ySize = currentDimInfo[y_axis].size;
@@ -258,6 +284,33 @@
             slice.push(row);
         }
         return slice;
+    }
+
+    // ==========================================
+    // 分頁切換與全域初始設定
+    // ==========================================
+    function openTab(evt, tabName) {
+        const tabpanes = document.getElementsByClassName("tab-pane");
+        for (let i = 0; i < tabpanes.length; i++) {
+            tabpanes[i].style.display = "none";
+            tabpanes[i].classList.remove("active");
+        }
+        const tablinks = document.getElementsByClassName("tab-link");
+        for (let i = 0; i < tablinks.length; i++) {
+            tablinks[i].classList.remove("active");
+        }
+        document.getElementById(tabName).style.display = "block";
+        document.getElementById(tabName).classList.add("active");
+        evt.currentTarget.classList.add("active");
+
+        if (tabName === 'tab-heatmap') updatePlot1();
+        if (tabName === 'tab-proj-single') updatePlotProj1();
+        if (tabName === 'tab-proj-dual') {
+            if(document.getElementById('sliceCheckboxes').innerHTML.trim() === '') {
+                generateSliceCheckboxes();
+            }
+            updatePlotProj2();
+        }
     }
 
     // ==========================================
@@ -279,7 +332,7 @@
     const sliderLabel = document.getElementById('sliderLabel');
     const sliderValueDisplay = document.getElementById('sliderValue');
 
-    function handleAxisChange(changedAxis) {
+    function handleAxisChange1(changedAxis) {
         if (xAxisSelect.value === yAxisSelect.value) {
             if (changedAxis === 'x') yAxisSelect.value = currentX1;
             if (changedAxis === 'y') xAxisSelect.value = currentY1;
@@ -349,7 +402,6 @@
 
         const xIndices = Array.from({length: currentDimInfo[currentX1].size}, (_, i) => i);
         const yIndices = Array.from({length: currentDimInfo[currentY1].size}, (_, i) => i);
-
         const hoverTextMatrix = [];
         for (let i = 0; i < yIndices.length; i++) {
             const rowText = [];
@@ -376,28 +428,27 @@
     }
 
     // ==========================================
-    // 分頁二：2D 閾值投影
+    // 分頁二：2D 投影 (單一架構 - 所有切片)
     // ==========================================
     let currentX2 = 'dim_col';
     let currentY2 = 'dim_row';
-    
-    const xAxisSelectProj = document.getElementById('xAxisSelectProj');
-    const yAxisSelectProj = document.getElementById('yAxisSelectProj');
+    const xAxisSelectProj1 = document.getElementById('xAxisSelectProj1');
+    const yAxisSelectProj1 = document.getElementById('yAxisSelectProj1');
 
-    function handleAxisChangeProj(changedAxis) {
-        if (xAxisSelectProj.value === yAxisSelectProj.value) {
-            if (changedAxis === 'x') yAxisSelectProj.value = currentX2;
-            if (changedAxis === 'y') xAxisSelectProj.value = currentY2;
+    function handleAxisChangeProj1(changedAxis) {
+        if (xAxisSelectProj1.value === yAxisSelectProj1.value) {
+            if (changedAxis === 'x') yAxisSelectProj1.value = currentX2;
+            if (changedAxis === 'y') xAxisSelectProj1.value = currentY2;
         }
-        currentX2 = xAxisSelectProj.value;
-        currentY2 = yAxisSelectProj.value;
-        updatePlotProj();
+        currentX2 = xAxisSelectProj1.value;
+        currentY2 = yAxisSelectProj1.value;
+        updatePlotProj1();
     }
 
-    function updatePlotProj() {
-        const exp = document.getElementById('expSelectProj').value;
-        const arch = document.getElementById('archSelectProj').value;
-        const threshold = parseFloat(document.getElementById('targetFidelity').value);
+    function updatePlotProj1() {
+        const exp = document.getElementById('expSelectProj1').value;
+        const arch = document.getElementById('archSelectProj1').value;
+        const threshold = parseFloat(document.getElementById('targetFidelity1').value);
         
         const currentDimInfo = getDimInfo(exp);
         const projAxis = ['dim_deg', 'dim_row', 'dim_col'].find(d => d !== currentX2 && d !== currentY2);
@@ -414,18 +465,10 @@
             let color = `hsl(${hue}, 90%, 45%)`;
 
             traces.push({
-                z: slice,
-                x: xIndices,
-                y: yIndices,
-                type: 'contour',
-                colorscale: [[0, color], [1, color]], 
+                z: slice, x: xIndices, y: yIndices, type: 'contour', colorscale: [[0, color], [1, color]], 
                 contours: {
-                    start: threshold,
-                    end: threshold,
-                    size: 1, 
-                    coloring: 'none',
-                    showlabels: true,
-                    labelfont: { size: 12, color: color }
+                    start: threshold, end: threshold, size: 1, coloring: 'none',
+                    showlabels: true, labelfont: { size: 12, color: color }
                 },
                 line: { width: 3, color: color },
                 name: `${currentDimInfo[projAxis].label}: ${currentDimInfo[projAxis].ticks[k]}`,
@@ -434,21 +477,133 @@
         }
 
         const layout = {
-            title: `${currentDimInfo[projAxis].label} dimensionality reduction projection (Fidelity = ${threshold}%)<br>${arch === 'pure' ? 'Pure Telegate' : 'Block Swap'}`,
+            title: `${currentDimInfo[projAxis].label} 單架構降維投影 (Fidelity = ${threshold}%)<br>${arch === 'pure' ? 'Pure Telegate' : 'Block Swap'}`,
             xaxis: { title: currentDimInfo[currentX2].label, tickvals: xIndices, ticktext: currentDimInfo[currentX2].ticks, constrain: 'domain' },
             yaxis: { title: currentDimInfo[currentY2].label, tickvals: yIndices, ticktext: currentDimInfo[currentY2].ticks, scaleanchor: 'x', scaleratio: 1, constrain: 'domain' },
-            autosize: true, margin: { l: 80, r: 80, b: 80, t: 80 },
-            hovermode: 'closest'
+            autosize: true, margin: { l: 80, r: 80, b: 80, t: 80 }, hovermode: 'closest'
         };
 
         Plotly.newPlot('plot2', traces, layout);
     }
 
-    // 鍵盤方向鍵控制
+    // ==========================================
+    // 分頁三：2D 投影 (雙架構閾值比較)
+    // ==========================================
+    let currentX3 = 'dim_col';
+    let currentY3 = 'dim_row';
+    const xAxisSelectProj2 = document.getElementById('xAxisSelectProj2');
+    const yAxisSelectProj2 = document.getElementById('yAxisSelectProj2');
+
+    function handleAxisChangeProj2(changedAxis) {
+        if (xAxisSelectProj2.value === yAxisSelectProj2.value) {
+            if (changedAxis === 'x') yAxisSelectProj2.value = currentX3;
+            if (changedAxis === 'y') xAxisSelectProj2.value = currentY3;
+        }
+        currentX3 = xAxisSelectProj2.value;
+        currentY3 = yAxisSelectProj2.value;
+        generateSliceCheckboxes();
+        updatePlotProj2();
+    }
+
+    function handleExpChangeProj2() {
+        generateSliceCheckboxes();
+        updatePlotProj2();
+    }
+
+    function generateSliceCheckboxes() {
+        const exp = document.getElementById('expSelectProj2').value;
+        const currentDimInfo = getDimInfo(exp);
+        const projAxis = ['dim_deg', 'dim_row', 'dim_col'].find(d => d !== currentX3 && d !== currentY3);
+        const zDimSize = currentDimInfo[projAxis].size;
+        
+        const container = document.getElementById('sliceCheckboxes');
+        container.innerHTML = ''; 
+
+        for (let k = 0; k < zDimSize; k++) {
+            const label = document.createElement('label');
+            label.className = 'checkbox-label slice-cb-label';
+            
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = k;
+            cb.className = 'slice-cb-input';
+            
+            if (k === 0 || k === zDimSize - 1) {
+                cb.checked = true;
+            }
+            
+            cb.addEventListener('change', updatePlotProj2);
+            label.appendChild(cb);
+            label.appendChild(document.createTextNode(currentDimInfo[projAxis].ticks[k]));
+            container.appendChild(label);
+        }
+    }
+
+    function updatePlotProj2() {
+        const exp = document.getElementById('expSelectProj2').value;
+        const threshold = parseFloat(document.getElementById('targetFidelity2').value);
+        
+        const currentDimInfo = getDimInfo(exp);
+        const projAxis = ['dim_deg', 'dim_row', 'dim_col'].find(d => d !== currentX3 && d !== currentY3);
+
+        const checkboxes = document.querySelectorAll('.slice-cb-input');
+        const selectedIndices = Array.from(checkboxes).filter(cb => cb.checked).map(cb => parseInt(cb.value));
+
+        const xIndices = Array.from({length: currentDimInfo[currentX3].size}, (_, i) => i);
+        const yIndices = Array.from({length: currentDimInfo[currentY3].size}, (_, i) => i);
+
+        let traces = [];
+        
+        selectedIndices.forEach((k, idx) => {
+            let slicePure = getSlice2D(globalData[exp]['pure'], currentX3, currentY3, projAxis, k, exp);
+            let sliceBS = getSlice2D(globalData[exp]['bs'], currentX3, currentY3, projAxis, k, exp);
+            
+            let hue = (idx * 280) / Math.max(1, selectedIndices.length - 1); 
+            if (selectedIndices.length === 1) hue = 210; 
+            
+            let colorPure = `hsl(${hue}, 60%, 65%)`; 
+            let colorBS = `hsl(${hue}, 90%, 40%)`;   
+
+            traces.push({
+                z: slicePure, x: xIndices, y: yIndices, type: 'contour', colorscale: [[0, colorPure], [1, colorPure]], 
+                contours: {
+                    start: threshold, end: threshold, size: 1, coloring: 'none',
+                    showlabels: true, labelfont: { size: 10, color: colorPure }
+                },
+                line: { width: 2, color: colorPure, dash: 'dash' },
+                name: `Pure - ${currentDimInfo[projAxis].ticks[k]}`,
+                hovertemplate: `Pure<br>X: %{x}<br>Y: %{y}<br>Fidelity: %{z}%<extra></extra>`
+            });
+
+            traces.push({
+                z: sliceBS, x: xIndices, y: yIndices, type: 'contour', colorscale: [[0, colorBS], [1, colorBS]], 
+                contours: {
+                    start: threshold, end: threshold, size: 1, coloring: 'none',
+                    showlabels: true, labelfont: { size: 12, color: colorBS }
+                },
+                line: { width: 3, color: colorBS },
+                name: `BS - ${currentDimInfo[projAxis].ticks[k]}`,
+                hovertemplate: `Block Swap<br>X: %{x}<br>Y: %{y}<br>Fidelity: %{z}%<extra></extra>`
+            });
+        });
+
+        const layout = {
+            title: `雙架構閾值邊界比較 (Fidelity = ${threshold}%)<br>投影軸: ${currentDimInfo[projAxis].label}`,
+            xaxis: { title: currentDimInfo[currentX3].label, tickvals: xIndices, ticktext: currentDimInfo[currentX3].ticks, constrain: 'domain' },
+            yaxis: { title: currentDimInfo[currentY3].label, tickvals: yIndices, ticktext: currentDimInfo[currentY3].ticks, scaleanchor: 'x', scaleratio: 1, constrain: 'domain' },
+            autosize: true, margin: { l: 80, r: 80, b: 80, t: 80 },
+            hovermode: 'closest', legend: { orientation: "h", y: -0.2 }
+        };
+
+        Plotly.newPlot('plot3', traces, layout);
+    }
+
+    // ==========================================
+    // 事件綁定與初始化
+    // ==========================================
     document.addEventListener('keydown', function(e) {
         if (document.activeElement.tagName === 'SELECT' || document.activeElement.tagName === 'INPUT') return;
         if (document.getElementById('tab-heatmap').style.display === 'none') return;
-
         let val = parseInt(slider.value);
         let changed = false;
         if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
@@ -465,14 +620,20 @@
         }
     });
 
+    // Tab 1 事件
     viewMode.addEventListener('change', updatePlot1);
     archSelect.addEventListener('change', updatePlot1);
     thresholdToggle.addEventListener('change', updatePlot1);
     slider.addEventListener('input', updatePlot1);
 
+    // 啟動初始化
     updateSliderConfig1();
     updatePlot1();
-    updatePlotProj(); 
+    updatePlotProj1();
+    
+    // Tab 3 初始化必須先建立 checkboxes
+    generateSliceCheckboxes();
+    updatePlotProj2(); 
 
 </script>
 </body>
