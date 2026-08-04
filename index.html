@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QFT 3D 雜訊模擬分析儀 (三分頁完整版)</title>
+    <title>QFT 3D 雜訊模擬分析儀</title>
     <!-- 引入 Plotly.js -->
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
     <style>
@@ -35,9 +35,9 @@
     <h2>QFT Fidelity 3D 互動分析儀</h2>
     
     <div class="tabs">
-        <button class="tab-link active" onclick="openTab(event, 'tab-heatmap')"> 3D 切片檢視 (熱力圖)</button>
-        <button class="tab-link" onclick="openTab(event, 'tab-proj-single')"> 2D 投影 (單一架構)</button>
-        <button class="tab-link" onclick="openTab(event, 'tab-proj-dual')"> 2D 投影 (雙架構比較)</button>
+        <button class="tab-link active" onclick="openTab(event, 'tab-heatmap')">3D 切片檢視 (熱力圖)</button>
+        <button class="tab-link" onclick="openTab(event, 'tab-proj-single')">2D 投影 (單一架構)</button>
+        <button class="tab-link" onclick="openTab(event, 'tab-proj-dual')">2D 投影 (雙架構比較)</button>
     </div>
 
     <!-- ========================================== -->
@@ -154,7 +154,7 @@
                 <div class="control-item">
                     <label for="targetFidelity1">設定 Fidelity 閾值 (%)：</label>
                     <input type="number" id="targetFidelity1" value="80" min="0" max="100" step="0.1" onchange="updatePlotProj1()">
-                    <div class="hint"> *系統會將所有隱藏軸的切片壓縮至同一張圖上，標示出各切片的等高邊界線。</div>
+                    <div class="hint">  *系統會為所有大於等於此閾值的區域塗上淺色半透明填充。</div>
                 </div>
             </div>
         </div>
@@ -204,7 +204,7 @@
             <div class="control-column" style="flex: 1.5;">
                 <div class="control-item">
                     <label style="font-weight: bold; margin-bottom: 5px;">選擇要比較的第三軸切片 (可複選)：</label>
-                    <div class="hint"> *實線為 Block Swap，虛線為 Pure Telegate。</div>
+                    <div class="hint"> *實線為 Block Swap，虛線為 Pure Telegate。填色區域為大於閾值的安全區。</div>
                     <div id="sliceCheckboxes" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; border: 1px solid #ddd; padding: 10px; border-radius: 4px; background: white;">
                         <!-- JS 會自動在這裡產生 Checkboxes -->
                     </div>
@@ -397,7 +397,7 @@
             let maxAbs = 5;
             zData.forEach(row => row.forEach(val => { if (Math.abs(val) > maxAbs) maxAbs = Math.abs(val); }));
             zmin = -maxAbs, zmax = maxAbs;
-            hoverFidelityTemplate = 'Fidelity 差異: %{z:.1f}%<extra></extra>';
+            hoverFidelityTemplate = 'Fidelity Difference: %{z:.1f}%<extra></extra>';
         }
 
         const xIndices = Array.from({length: currentDimInfo[currentX1].size}, (_, i) => i);
@@ -428,7 +428,7 @@
     }
 
     // ==========================================
-    // 分頁二：2D 投影 (單一架構 - 所有切片)
+    // 分頁二：2D 投影 (單一架構) - 🔥 加入圖例
     // ==========================================
     let currentX2 = 'dim_col';
     let currentY2 = 'dim_row';
@@ -458,36 +458,53 @@
         const yIndices = Array.from({length: currentDimInfo[currentY2].size}, (_, i) => i);
 
         let traces = [];
-        
+        let normThresh = Math.min(Math.max(threshold / 100, 0), 1);
+
         for (let k = 0; k < zDimSize; k++) {
             let slice = getSlice2D(globalData[exp][arch], currentX2, currentY2, projAxis, k, exp);
             let hue = (k * 280) / Math.max(1, zDimSize - 1); 
-            let color = `hsl(${hue}, 90%, 45%)`;
+            
+            let colorLine = `hsl(${hue}, 90%, 45%)`;
+            let colorFill = `hsla(${hue}, 90%, 45%, 0.25)`; 
 
             traces.push({
-                z: slice, x: xIndices, y: yIndices, type: 'contour', colorscale: [[0, color], [1, color]], 
+                z: slice, x: xIndices, y: yIndices, type: 'contour',
+                zmin: 0, zmax: 100, 
+                colorscale: [
+                    [0, 'rgba(0,0,0,0)'],
+                    [normThresh, 'rgba(0,0,0,0)'],
+                    [normThresh, colorFill],
+                    [1, colorFill]
+                ],
                 contours: {
-                    start: threshold, end: threshold, size: 1, coloring: 'none',
-                    showlabels: true, labelfont: { size: 12, color: color }
+                    coloring: 'fill', 
+                    showlines: true,
+                    start: threshold,
+                    end: 100,
+                    size: 100,
+                    showlabels: false // 圖例已足夠，隱藏線上的小數字讓畫面更乾淨
                 },
-                line: { width: 3, color: color },
+                line: { width: 3, color: colorLine },
                 name: `${currentDimInfo[projAxis].label}: ${currentDimInfo[projAxis].ticks[k]}`,
+                showscale: false, // 🔥 隱藏旁邊多餘的色條
+                showlegend: true, // 🔥 強制顯示圖例
                 hovertemplate: `X: %{x}<br>Y: %{y}<br>Fidelity: %{z}%<extra></extra>`
             });
         }
 
         const layout = {
-            title: `${currentDimInfo[projAxis].label} 單架構降維投影 (Fidelity = ${threshold}%)<br>${arch === 'pure' ? 'Pure Telegate' : 'Block Swap'}`,
+            title: `${currentDimInfo[projAxis].label} Single framework Dimension reduction projection (Fidelity >= ${threshold}%)<br>${arch === 'pure' ? 'Pure Telegate' : 'Block Swap'}`,
             xaxis: { title: currentDimInfo[currentX2].label, tickvals: xIndices, ticktext: currentDimInfo[currentX2].ticks, constrain: 'domain' },
             yaxis: { title: currentDimInfo[currentY2].label, tickvals: yIndices, ticktext: currentDimInfo[currentY2].ticks, scaleanchor: 'x', scaleratio: 1, constrain: 'domain' },
-            autosize: true, margin: { l: 80, r: 80, b: 80, t: 80 }, hovermode: 'closest'
+            autosize: true, margin: { l: 80, r: 80, b: 80, t: 80 }, hovermode: 'closest',
+            legend: { orientation: "h", y: -0.15, x: 0.5, xanchor: 'center' } // 🔥 將圖例置中對齊在下方
         };
 
         Plotly.newPlot('plot2', traces, layout);
     }
 
     // ==========================================
-    // 分頁三：2D 投影 (雙架構閾值比較)
+    // 分頁三：2D 投影 (雙架構閾值比較) - 🔥 加入圖例
     // ==========================================
     let currentX3 = 'dim_col';
     let currentY3 = 'dim_row';
@@ -553,6 +570,7 @@
         const yIndices = Array.from({length: currentDimInfo[currentY3].size}, (_, i) => i);
 
         let traces = [];
+        let normThresh = Math.min(Math.max(threshold / 100, 0), 1);
         
         selectedIndices.forEach((k, idx) => {
             let slicePure = getSlice2D(globalData[exp]['pure'], currentX3, currentY3, projAxis, k, exp);
@@ -561,38 +579,64 @@
             let hue = (idx * 280) / Math.max(1, selectedIndices.length - 1); 
             if (selectedIndices.length === 1) hue = 210; 
             
-            let colorPure = `hsl(${hue}, 60%, 65%)`; 
-            let colorBS = `hsl(${hue}, 90%, 40%)`;   
+            let colorPureLine = `hsl(${hue}, 60%, 65%)`; 
+            let colorPureFill = `hsla(${hue}, 60%, 65%, 0.25)`;
+            
+            let colorBSLine = `hsl(${hue}, 90%, 40%)`;   
+            let colorBSFill = `hsla(${hue}, 90%, 40%, 0.25)`;
 
             traces.push({
-                z: slicePure, x: xIndices, y: yIndices, type: 'contour', colorscale: [[0, colorPure], [1, colorPure]], 
+                z: slicePure, x: xIndices, y: yIndices, type: 'contour', 
+                zmin: 0, zmax: 100,
+                colorscale: [
+                    [0, 'rgba(0,0,0,0)'],
+                    [normThresh, 'rgba(0,0,0,0)'],
+                    [normThresh, colorPureFill],
+                    [1, colorPureFill]
+                ],
                 contours: {
-                    start: threshold, end: threshold, size: 1, coloring: 'none',
-                    showlabels: true, labelfont: { size: 10, color: colorPure }
+                    coloring: 'fill', 
+                    showlines: true,
+                    start: threshold, end: 100, size: 100,
+                    showlabels: false 
                 },
-                line: { width: 2, color: colorPure, dash: 'dash' },
-                name: `Pure - ${currentDimInfo[projAxis].ticks[k]}`,
+                line: { width: 2, color: colorPureLine, dash: 'dash' },
+                name: `Pure (${currentDimInfo[projAxis].ticks[k]})`,
+                showscale: false, // 🔥 隱藏旁邊多餘的色條
+                showlegend: true, // 🔥 強制顯示圖例
                 hovertemplate: `Pure<br>X: %{x}<br>Y: %{y}<br>Fidelity: %{z}%<extra></extra>`
             });
 
             traces.push({
-                z: sliceBS, x: xIndices, y: yIndices, type: 'contour', colorscale: [[0, colorBS], [1, colorBS]], 
+                z: sliceBS, x: xIndices, y: yIndices, type: 'contour', 
+                zmin: 0, zmax: 100,
+                colorscale: [
+                    [0, 'rgba(0,0,0,0)'],
+                    [normThresh, 'rgba(0,0,0,0)'],
+                    [normThresh, colorBSFill],
+                    [1, colorBSFill]
+                ],
                 contours: {
-                    start: threshold, end: threshold, size: 1, coloring: 'none',
-                    showlabels: true, labelfont: { size: 12, color: colorBS }
+                    coloring: 'fill', 
+                    showlines: true,
+                    start: threshold, end: 100, size: 100,
+                    showlabels: false 
                 },
-                line: { width: 3, color: colorBS },
-                name: `BS - ${currentDimInfo[projAxis].ticks[k]}`,
+                line: { width: 3, color: colorBSLine },
+                name: `Block Swap (${currentDimInfo[projAxis].ticks[k]})`,
+                showscale: false, // 🔥 隱藏旁邊多餘的色條
+                showlegend: true, // 🔥 強制顯示圖例
                 hovertemplate: `Block Swap<br>X: %{x}<br>Y: %{y}<br>Fidelity: %{z}%<extra></extra>`
             });
         });
 
         const layout = {
-            title: `雙架構閾值邊界比較 (Fidelity = ${threshold}%)<br>投影軸: ${currentDimInfo[projAxis].label}`,
+            title: `Two framework Dimension reduction projection Comparison (Fidelity >= ${threshold}%)<br>Projection Axis: ${currentDimInfo[projAxis].label}`,
             xaxis: { title: currentDimInfo[currentX3].label, tickvals: xIndices, ticktext: currentDimInfo[currentX3].ticks, constrain: 'domain' },
             yaxis: { title: currentDimInfo[currentY3].label, tickvals: yIndices, ticktext: currentDimInfo[currentY3].ticks, scaleanchor: 'x', scaleratio: 1, constrain: 'domain' },
             autosize: true, margin: { l: 80, r: 80, b: 80, t: 80 },
-            hovermode: 'closest', legend: { orientation: "h", y: -0.2 }
+            hovermode: 'closest', 
+            legend: { orientation: "h", y: -0.15, x: 0.5, xanchor: 'center' } // 🔥 將圖例置中對齊在下方
         };
 
         Plotly.newPlot('plot3', traces, layout);
