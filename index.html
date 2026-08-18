@@ -8,7 +8,7 @@
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 20px; background-color: #f8f9fa; }
-        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .container { max-width: 1300px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         .tabs { display: flex; border-bottom: 2px solid #ccc; margin-bottom: 20px; flex-wrap: wrap; }
         .tab-link { background-color: inherit; border: none; outline: none; cursor: pointer; padding: 12px 20px; transition: 0.3s; font-size: 15px; font-weight: bold; color: #666; border-radius: 8px 8px 0 0; }
         .tab-link:hover { background-color: #e9ecef; }
@@ -17,16 +17,18 @@
         .tab-pane.active { display: block; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         .controls { display: flex; gap: 20px; margin-bottom: 20px; align-items: flex-start; flex-wrap: wrap; background: #f1f3f5; padding: 15px; border-radius: 8px; }
-        .control-column { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 250px; }
+        .control-column { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 200px; }
         .control-item { display: flex; flex-direction: column; }
-        select, input[type="range"], input[type="number"] { padding: 8px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        select, input[type="range"], input[type="number"] { padding: 8px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; box-sizing: border-box; }
         .plot-container-wrapper { display: flex; justify-content: center; width: 100%; }
-        .plot { width: 100%; max-width: 800px; height: 750px; } 
+        .plot { width: 100%; max-width: 850px; height: 750px; } 
         .value-display { font-weight: bold; color: #007bff; }
-        .hint { font-size: 12px; color: #666; margin-top: 5px; }
+        .hint { font-size: 12px; color: #666; margin-top: 5px; line-height: 1.4; }
         .checkbox-label { display: flex; align-items: center; cursor: pointer; margin-top: 15px; font-weight: bold; color: #d9534f; }
         .checkbox-label input { margin: 0 8px 0 0; width: 18px; height: 18px; cursor: pointer; }
         .slice-cb-label { font-weight: normal; color: #333; margin-top: 0; font-size: 14px; }
+        .range-inputs { display: flex; gap: 5px; align-items: center; }
+        .range-inputs input { width: 70px; text-align: center; }
     </style>
 </head>
 <body>
@@ -36,7 +38,7 @@
     
     <div class="tabs">
         <button class="tab-link active" onclick="openTab(event, 'tab-heatmap')">3D Slice View (Heatmap)</button>
-        <button class="tab-link" onclick="openTab(event, 'tab-proj-single')">2D Projection (Single Arch)</button>
+        <button class="tab-link" onclick="openTab(event, 'tab-proj-single')">2D Projection (Single Architecture)</button>
         <button class="tab-link" onclick="openTab(event, 'tab-proj-dual')">2D Projection (Dual Arch Comparison)</button>
     </div>
 
@@ -50,17 +52,17 @@
                     <label for="viewMode">View Mode:</label>
                     <select id="viewMode">
                         <option value="single">Single Architecture View</option>
-                        <option value="diff">Performance Difference (Block Swap - Pure)</option>
+                        <option value="diff">Performance Difference (Block Swap - Pure Telegate)</option>
                     </select>
                 </div>
                 <div class="control-item">
                     <label for="expSelect">Select Experiment:</label>
                     <select id="expSelect" onchange="handleExpChange1()">
-                        <option value="Exp1_1Q">1Q Gate Error vs DD</option>
-                        <option value="Exp2_2Q">2Q Gate Error vs DD</option>
-                        <option value="Exp3_SPAM">SPAM Error vs DD</option>
-                        <option value="Exp4_Decoherence">Decoherence (T1/T2) vs DD</option>
-                        <option value="Exp5_Combined">Combined All Errors vs DD</option>
+                        <option value="Exp1_1Q">1Q Gate Error</option>
+                        <option value="Exp2_2Q">2Q Gate Error</option>
+                        <option value="Exp3_SPAM">SPAM Error</option>
+                        <option value="Exp4_Decoherence">Decoherence (T1/T2)</option>
+                        <option value="Exp5_Combined">Combined All Errors</option>
                     </select>
                 </div>
                 <div class="control-item" id="archGroup">
@@ -80,7 +82,7 @@
 
             <div class="control-column">
                 <div class="control-item">
-                    <label for="xAxisSelect">X-Axis:</label>
+                    <label for="xAxisSelect">X-Axis Mapping:</label>
                     <select id="xAxisSelect" onchange="handleAxisChange1('x')">
                         <option value="dim_col" selected>DD Ratio</option>
                         <option value="dim_row">Noise Level</option>
@@ -88,7 +90,7 @@
                     </select>
                 </div>
                 <div class="control-item">
-                    <label for="yAxisSelect">Y-Axis:</label>
+                    <label for="yAxisSelect">Y-Axis Mapping:</label>
                     <select id="yAxisSelect" onchange="handleAxisChange1('y')">
                         <option value="dim_col">DD Ratio</option>
                         <option value="dim_row" selected>Noise Level</option>
@@ -97,11 +99,30 @@
                 </div>
             </div>
 
+            <div class="control-column">
+                <div class="control-item">
+                    <label>X-Axis View Range (Index):</label>
+                    <div class="range-inputs">
+                        <input type="number" id="t1_xMin" value="0" min="0" onchange="updatePlot1()">
+                        <span>to</span>
+                        <input type="number" id="t1_xMax" value="10" min="0" onchange="updatePlot1()">
+                    </div>
+                </div>
+                <div class="control-item">
+                    <label>Y-Axis View Range (Index):</label>
+                    <div class="range-inputs">
+                        <input type="number" id="t1_yMin" value="0" min="0" onchange="updatePlot1()">
+                        <span>to</span>
+                        <input type="number" id="t1_yMax" value="10" min="0" onchange="updatePlot1()">
+                    </div>
+                </div>
+            </div>
+
             <div class="control-column" style="flex: 1.5;">
                 <div class="control-item">
                     <label><span id="sliderLabel">Approximation Degree</span>: <span id="sliderValue" class="value-display">0</span></label>
                     <input type="range" id="dynamicSlider" min="0" max="7" value="0" step="1">
-                    <div class="hint">Hint: Click any blank space on the page to use keyboard [Left] [Right] for quick adjustments.</div>
+                    <div class="hint">Hint: Click any blank space on the page to use keyboard [Left] / [Right] for quick slider adjustments.</div>
                 </div>
             </div>
         </div>
@@ -117,11 +138,11 @@
                 <div class="control-item">
                     <label for="expSelectProj1">Select Experiment:</label>
                     <select id="expSelectProj1" onchange="updatePlotProj1()">
-                        <option value="Exp1_1Q">1Q Gate Error vs DD</option>
-                        <option value="Exp2_2Q">2Q Gate Error vs DD</option>
-                        <option value="Exp3_SPAM">SPAM Error vs DD</option>
-                        <option value="Exp4_Decoherence">Decoherence (T1/T2) vs DD</option>
-                        <option value="Exp5_Combined">Combined All Errors vs DD</option>
+                        <option value="Exp1_1Q">1Q Gate Error</option>
+                        <option value="Exp2_2Q">2Q Gate Error</option>
+                        <option value="Exp3_SPAM">SPAM Error</option>
+                        <option value="Exp4_Decoherence">Decoherence (T1/T2)</option>
+                        <option value="Exp5_Combined">Combined All Errors</option>
                     </select>
                 </div>
                 <div class="control-item">
@@ -131,11 +152,15 @@
                         <option value="bs">Block Swap Architecture</option>
                     </select>
                 </div>
+                <div class="control-item">
+                    <label for="targetFidelity1">Set Fidelity Threshold (%):</label>
+                    <input type="number" id="targetFidelity1" value="80" min="0" max="100" step="0.1" onchange="updatePlotProj1()">
+                </div>
             </div>
 
             <div class="control-column">
                 <div class="control-item">
-                    <label for="xAxisSelectProj1">X-Axis:</label>
+                    <label for="xAxisSelectProj1">X-Axis Mapping:</label>
                     <select id="xAxisSelectProj1" onchange="handleAxisChangeProj1('x')">
                         <option value="dim_col" selected>DD Ratio</option>
                         <option value="dim_row">Noise Level</option>
@@ -143,24 +168,42 @@
                     </select>
                 </div>
                 <div class="control-item">
-                    <label for="yAxisSelectProj1">Y-Axis:</label>
+                    <label for="yAxisSelectProj1">Y-Axis Mapping:</label>
                     <select id="yAxisSelectProj1" onchange="handleAxisChangeProj1('y')">
                         <option value="dim_col">DD Ratio</option>
                         <option value="dim_row" selected>Noise Level</option>
                         <option value="dim_deg">Approximation Degree</option>
                     </select>
                 </div>
-            </div>
-
-            <div class="control-column" style="flex: 1.5;">
                 <div class="control-item">
-                    <label for="targetFidelity1">Set Fidelity Threshold (%):</label>
-                    <input type="number" id="targetFidelity1" value="80" min="0" max="100" step="0.1" onchange="updatePlotProj1()">
                     <label class="checkbox-label" style="margin-top: 10px; color: #007bff;">
                         <input type="checkbox" id="fillToggle1" checked onchange="updatePlotProj1()">
                         Show semi-transparent fill for safe zones
                     </label>
                 </div>
+            </div>
+
+            <div class="control-column">
+                <div class="control-item">
+                    <label>X-Axis View Range (Index):</label>
+                    <div class="range-inputs">
+                        <input type="number" id="t2_xMin" value="0" min="0" onchange="updatePlotProj1()">
+                        <span>to</span>
+                        <input type="number" id="t2_xMax" value="10" min="0" onchange="updatePlotProj1()">
+                    </div>
+                </div>
+                <div class="control-item">
+                    <label>Y-Axis View Range (Index):</label>
+                    <div class="range-inputs">
+                        <input type="number" id="t2_yMin" value="0" min="0" onchange="updatePlotProj1()">
+                        <span>to</span>
+                        <input type="number" id="t2_yMax" value="10" min="0" onchange="updatePlotProj1()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-column" style="flex: 1.5;">
+                <div class="hint">The system will compress all slices of the hidden axis onto a single plot, marking the contour boundaries for each slice at the given threshold.</div>
             </div>
         </div>
         <div class="plot-container-wrapper"><div id="plot2" class="plot"></div></div>
@@ -175,11 +218,11 @@
                 <div class="control-item">
                     <label for="expSelectProj2">Select Experiment:</label>
                     <select id="expSelectProj2" onchange="handleExpChangeProj2()">
-                        <option value="Exp1_1Q">1Q Gate Error vs DD</option>
-                        <option value="Exp2_2Q">2Q Gate Error vs DD</option>
-                        <option value="Exp3_SPAM">SPAM Error vs DD</option>
-                        <option value="Exp4_Decoherence">Decoherence (T1/T2) vs DD</option>
-                        <option value="Exp5_Combined">Combined All Errors vs DD</option>
+                        <option value="Exp1_1Q">1Q Gate Error</option>
+                        <option value="Exp2_2Q">2Q Gate Error</option>
+                        <option value="Exp3_SPAM">SPAM Error</option>
+                        <option value="Exp4_Decoherence">Decoherence (T1/T2)</option>
+                        <option value="Exp5_Combined">Combined All Errors</option>
                     </select>
                 </div>
                 <div class="control-item">
@@ -194,7 +237,7 @@
 
             <div class="control-column">
                 <div class="control-item">
-                    <label for="xAxisSelectProj2">X-Axis:</label>
+                    <label for="xAxisSelectProj2">X-Axis Mapping:</label>
                     <select id="xAxisSelectProj2" onchange="handleAxisChangeProj2('x')">
                         <option value="dim_col" selected>DD Ratio</option>
                         <option value="dim_row">Noise Level</option>
@@ -202,12 +245,31 @@
                     </select>
                 </div>
                 <div class="control-item">
-                    <label for="yAxisSelectProj2">Y-Axis:</label>
+                    <label for="yAxisSelectProj2">Y-Axis Mapping:</label>
                     <select id="yAxisSelectProj2" onchange="handleAxisChangeProj2('y')">
                         <option value="dim_col">DD Ratio</option>
                         <option value="dim_row" selected>Noise Level</option>
                         <option value="dim_deg">Approximation Degree</option>
                     </select>
+                </div>
+            </div>
+
+            <div class="control-column">
+                <div class="control-item">
+                    <label>X-Axis View Range (Index):</label>
+                    <div class="range-inputs">
+                        <input type="number" id="t3_xMin" value="0" min="0" onchange="updatePlotProj2()">
+                        <span>to</span>
+                        <input type="number" id="t3_xMax" value="10" min="0" onchange="updatePlotProj2()">
+                    </div>
+                </div>
+                <div class="control-item">
+                    <label>Y-Axis View Range (Index):</label>
+                    <div class="range-inputs">
+                        <input type="number" id="t3_yMin" value="0" min="0" onchange="updatePlotProj2()">
+                        <span>to</span>
+                        <input type="number" id="t3_yMax" value="10" min="0" onchange="updatePlotProj2()">
+                    </div>
                 </div>
             </div>
 
@@ -233,6 +295,7 @@
         return matrix[0].map((_, colIndex) => matrix.map(row => row[colIndex]));
     }
 
+    // Transpose matrix data globally
     for (const exp in globalData) {
         for (const arch in globalData[exp]) {
             for (let deg = 0; deg < globalData[exp][arch].length; deg++) {
@@ -241,6 +304,7 @@
         }
     }
 
+    // Experiment numerical configuration
     const expNoiseConfig = {
         'Exp1_1Q': {
             label: '1Q Gate Error Rate',
@@ -300,6 +364,9 @@
         return slice;
     }
 
+    // ==========================================
+    // Tab switching and initialization
+    // ==========================================
     function openTab(evt, tabName) {
         const tabpanes = document.getElementsByClassName("tab-pane");
         for (let i = 0; i < tabpanes.length; i++) {
@@ -324,6 +391,9 @@
         }
     }
 
+    // ==========================================
+    // Tab 1: 3D Slice Heatmap
+    // ==========================================
     let currentX1 = 'dim_col';
     let currentY1 = 'dim_row';
     let currentSlider1 = 'dim_deg';
@@ -371,6 +441,7 @@
     function updatePlot1() {
         const mode = viewMode.value;
         const exp = expSelect.value;
+        const expText = expSelect.options[expSelect.selectedIndex].text;
         const arch = archSelect.value;
         const isThreshold = thresholdToggle.checked;
         const sVal = parseInt(slider.value);
@@ -388,7 +459,7 @@
             archGroup.style.display = 'flex';
             thresholdGroup.style.display = 'block';
             zData = getSlice2D(globalData[exp][arch], currentX1, currentY1, currentSlider1, sVal, exp);
-            plotTitle = `${currentDimInfo[currentSlider1].label}: ${currentDimInfo[currentSlider1].ticks[sVal]} - ${arch === 'pure' ? 'Pure Telegate' : 'Block Swap'}`;
+            plotTitle = `[${expText}] ${currentDimInfo[currentSlider1].label}: ${currentDimInfo[currentSlider1].ticks[sVal]} - ${arch === 'pure' ? 'Pure Telegate' : 'Block Swap'}`;
             
             if (isThreshold) {
                 colorscale = [[0.0, 'white'], [0.7999, 'white'], [0.8, 'black'], [1.0, 'black']];
@@ -400,7 +471,7 @@
             const slicePure = getSlice2D(globalData[exp]['pure'], currentX1, currentY1, currentSlider1, sVal, exp);
             const sliceBS = getSlice2D(globalData[exp]['bs'], currentX1, currentY1, currentSlider1, sVal, exp);
             zData = sliceBS.map((row, i) => row.map((val, j) => val - slicePure[i][j]));
-            plotTitle = `${currentDimInfo[currentSlider1].label}: ${currentDimInfo[currentSlider1].ticks[sVal]} (Performance Diff: Block Swap - Pure)`;
+            plotTitle = `[${expText}] ${currentDimInfo[currentSlider1].label}: ${currentDimInfo[currentSlider1].ticks[sVal]} (Diff: Block Swap - Pure Telegate)`;
             colorscale = "RdBu"; 
             let maxAbs = 5;
             zData.forEach(row => row.forEach(val => { if (Math.abs(val) > maxAbs) maxAbs = Math.abs(val); }));
@@ -410,6 +481,17 @@
 
         const xIndices = Array.from({length: currentDimInfo[currentX1].size}, (_, i) => i);
         const yIndices = Array.from({length: currentDimInfo[currentY1].size}, (_, i) => i);
+        
+        let xMin = parseInt(document.getElementById('t1_xMin').value);
+        let xMax = parseInt(document.getElementById('t1_xMax').value);
+        let yMin = parseInt(document.getElementById('t1_yMin').value);
+        let yMax = parseInt(document.getElementById('t1_yMax').value);
+        
+        xMin = Math.max(0, Math.min(xMin, xIndices.length - 1));
+        xMax = Math.max(0, Math.min(xMax, xIndices.length - 1));
+        yMin = Math.max(0, Math.min(yMin, yIndices.length - 1));
+        yMax = Math.max(0, Math.min(yMax, yIndices.length - 1));
+
         const hoverTextMatrix = [];
         for (let i = 0; i < yIndices.length; i++) {
             const rowText = [];
@@ -428,13 +510,16 @@
 
         const layout = {
             title: plotTitle,
-            xaxis: { title: currentDimInfo[currentX1].label, tickvals: xIndices, ticktext: currentDimInfo[currentX1].ticks, constrain: 'domain' },
-            yaxis: { title: currentDimInfo[currentY1].label, tickvals: yIndices, ticktext: currentDimInfo[currentY1].ticks, scaleanchor: 'x', scaleratio: 1, constrain: 'domain' },
+            xaxis: { title: currentDimInfo[currentX1].label, tickvals: xIndices, ticktext: currentDimInfo[currentX1].ticks, range: [xMin - 0.5, xMax + 0.5] },
+            yaxis: { title: currentDimInfo[currentY1].label, tickvals: yIndices, ticktext: currentDimInfo[currentY1].ticks, range: [yMin - 0.5, yMax + 0.5] },
             autosize: true, margin: { l: 80, r: 80, b: 80, t: 80 }
         };
         Plotly.newPlot('plot1', [trace], layout);
     }
 
+    // ==========================================
+    // Tab 2: 2D Projection (Single Architecture)
+    // ==========================================
     let currentX2 = 'dim_col';
     let currentY2 = 'dim_row';
     const xAxisSelectProj1 = document.getElementById('xAxisSelectProj1');
@@ -451,8 +536,12 @@
     }
 
     function updatePlotProj1() {
-        const exp = document.getElementById('expSelectProj1').value;
+        const expSelectProj = document.getElementById('expSelectProj1');
+        const exp = expSelectProj.value;
+        const expText = expSelectProj.options[expSelectProj.selectedIndex].text;
         const arch = document.getElementById('archSelectProj1').value;
+        const archText = arch === 'pure' ? 'Pure Telegate' : 'Block Swap';
+        
         const threshold = parseFloat(document.getElementById('targetFidelity1').value);
         const isFill = document.getElementById('fillToggle1').checked; 
         
@@ -462,6 +551,16 @@
 
         const xIndices = Array.from({length: currentDimInfo[currentX2].size}, (_, i) => i);
         const yIndices = Array.from({length: currentDimInfo[currentY2].size}, (_, i) => i);
+        
+        let xMin = parseInt(document.getElementById('t2_xMin').value);
+        let xMax = parseInt(document.getElementById('t2_xMax').value);
+        let yMin = parseInt(document.getElementById('t2_yMin').value);
+        let yMax = parseInt(document.getElementById('t2_yMax').value);
+        
+        xMin = Math.max(0, Math.min(xMin, xIndices.length - 1));
+        xMax = Math.max(0, Math.min(xMax, xIndices.length - 1));
+        yMin = Math.max(0, Math.min(yMin, yIndices.length - 1));
+        yMax = Math.max(0, Math.min(yMax, yIndices.length - 1));
 
         let traces = [];
         let normThresh = Math.min(Math.max(threshold / 100, 0), 1);
@@ -499,9 +598,9 @@
         }
 
         const layout = {
-            title: `Single Arch 2D Projection (Fidelity >= ${threshold}%)<br>${arch === 'pure' ? 'Pure Telegate' : 'Block Swap'}`,
-            xaxis: { title: currentDimInfo[currentX2].label, tickvals: xIndices, ticktext: currentDimInfo[currentX2].ticks, constrain: 'domain' },
-            yaxis: { title: currentDimInfo[currentY2].label, tickvals: yIndices, ticktext: currentDimInfo[currentY2].ticks, scaleanchor: 'x', scaleratio: 1, constrain: 'domain' },
+            title: `[${expText}] Single Arch 2D Projection (Fidelity >= ${threshold}%)<br>${archText}`,
+            xaxis: { title: currentDimInfo[currentX2].label, tickvals: xIndices, ticktext: currentDimInfo[currentX2].ticks, range: [xMin, xMax] },
+            yaxis: { title: currentDimInfo[currentY2].label, tickvals: yIndices, ticktext: currentDimInfo[currentY2].ticks, range: [yMin, yMax] },
             autosize: true, margin: { l: 80, r: 80, b: 80, t: 80 }, hovermode: 'closest',
             legend: { orientation: "h", y: -0.15, x: 0.5, xanchor: 'center' } 
         };
@@ -509,6 +608,9 @@
         Plotly.newPlot('plot2', traces, layout);
     }
 
+    // ==========================================
+    // Tab 3: 2D Projection (Dual Architecture)
+    // ==========================================
     let currentX3 = 'dim_col';
     let currentY3 = 'dim_row';
     const xAxisSelectProj2 = document.getElementById('xAxisSelectProj2');
@@ -560,7 +662,10 @@
     }
 
     function updatePlotProj2() {
-        const exp = document.getElementById('expSelectProj2').value;
+        const expSelectProj = document.getElementById('expSelectProj2');
+        const exp = expSelectProj.value;
+        const expText = expSelectProj.options[expSelectProj.selectedIndex].text;
+        
         const threshold = parseFloat(document.getElementById('targetFidelity2').value);
         const isFill = document.getElementById('fillToggle2').checked;
         
@@ -572,6 +677,16 @@
 
         const xIndices = Array.from({length: currentDimInfo[currentX3].size}, (_, i) => i);
         const yIndices = Array.from({length: currentDimInfo[currentY3].size}, (_, i) => i);
+
+        let xMin = parseInt(document.getElementById('t3_xMin').value);
+        let xMax = parseInt(document.getElementById('t3_xMax').value);
+        let yMin = parseInt(document.getElementById('t3_yMin').value);
+        let yMax = parseInt(document.getElementById('t3_yMax').value);
+        
+        xMin = Math.max(0, Math.min(xMin, xIndices.length - 1));
+        xMax = Math.max(0, Math.min(xMax, xIndices.length - 1));
+        yMin = Math.max(0, Math.min(yMin, yIndices.length - 1));
+        yMax = Math.max(0, Math.min(yMax, yIndices.length - 1));
 
         let traces = [];
         let normThresh = Math.min(Math.max(threshold / 100, 0), 1);
@@ -605,10 +720,10 @@
                     showlabels: false 
                 },
                 line: { width: 2, color: colorPureLine, dash: 'dash' },
-                name: `Pure (${currentDimInfo[projAxis].ticks[k]})`,
+                name: `Pure Telegate (${currentDimInfo[projAxis].ticks[k]})`,
                 showscale: false, 
                 showlegend: true, 
-                hovertemplate: `Pure<br>X: %{x}<br>Y: %{y}<br>Fidelity: %{z}%<extra></extra>`
+                hovertemplate: `Pure Telegate<br>X: %{x}<br>Y: %{y}<br>Fidelity: %{z}%<extra></extra>`
             });
 
             traces.push({
@@ -635,9 +750,9 @@
         });
 
         const layout = {
-            title: `Dual Arch Threshold Boundary Comparison (Fidelity >= ${threshold}%)<br>Projection Axis: ${currentDimInfo[projAxis].label}`,
-            xaxis: { title: currentDimInfo[currentX3].label, tickvals: xIndices, ticktext: currentDimInfo[currentX3].ticks, constrain: 'domain' },
-            yaxis: { title: currentDimInfo[currentY3].label, tickvals: yIndices, ticktext: currentDimInfo[currentY3].ticks, scaleanchor: 'x', scaleratio: 1, constrain: 'domain' },
+            title: `[${expText}] Dual Arch Threshold Boundary Comparison (Fidelity >= ${threshold}%)<br>Projection Axis: ${currentDimInfo[projAxis].label}`,
+            xaxis: { title: currentDimInfo[currentX3].label, tickvals: xIndices, ticktext: currentDimInfo[currentX3].ticks, range: [xMin, xMax] },
+            yaxis: { title: currentDimInfo[currentY3].label, tickvals: yIndices, ticktext: currentDimInfo[currentY3].ticks, range: [yMin, yMax] },
             autosize: true, margin: { l: 80, r: 80, b: 80, t: 80 },
             hovermode: 'closest', 
             legend: { orientation: "h", y: -0.15, x: 0.5, xanchor: 'center' } 
@@ -646,6 +761,9 @@
         Plotly.newPlot('plot3', traces, layout);
     }
 
+    // ==========================================
+    // Event bindings and initialization
+    // ==========================================
     document.addEventListener('keydown', function(e) {
         if (document.activeElement.tagName === 'SELECT' || document.activeElement.tagName === 'INPUT') return;
         if (document.getElementById('tab-heatmap').style.display === 'none') return;
@@ -665,14 +783,18 @@
         }
     });
 
+    // Tab 1 Events
     viewMode.addEventListener('change', updatePlot1);
     archSelect.addEventListener('change', updatePlot1);
     thresholdToggle.addEventListener('change', updatePlot1);
     slider.addEventListener('input', updatePlot1);
 
+    // Initialization
     updateSliderConfig1();
     updatePlot1();
     updatePlotProj1();
+    
+    // Tab 3 Init
     generateSliceCheckboxes();
     updatePlotProj2(); 
 
