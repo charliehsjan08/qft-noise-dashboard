@@ -24,6 +24,6 @@ Choose the error type (1Q gate, 2Q gate, SPAM, decoherence, or all combined) in 
 
 ## Read this before comparing the two routings
 
-The Telegate simulation includes EPR pairs, mid-circuit measurement and feed-forward. The Block SWAP simulation models cross-chip gates as direct local gates and leaves out that noise. The gap between the two is therefore not a fair measure of the routing. Each routing can be read on its own.
+The Block SWAP data here comes from an earlier version that models cross-chip gates as direct local gates, so its fidelity is too optimistic. The Telegate data includes EPR pairs, mid-circuit measurement and feed-forward. The two are not a fair comparison. For one with full gate teleportation in both routings and a sweep over EPR fidelity, see [block-swap](https://github.com/charliehsjan08/block-swap).
 
 By Cheng-Yen Hsieh, internship project, summer 2026.
